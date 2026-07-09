@@ -16,7 +16,9 @@
         :key="index"
         :message="message"
         :conversation-id="conversationId"
+        :order-id="orderId"
         :all-forms-disabled="allFormsDisabled"
+        :force-form-enabled="isLastFormEnabled(index)"
         @image-click="handleImageClick"
         @file-click="handleFileClick"
         @form-submit="handleFormSubmit"
@@ -56,6 +58,18 @@ const props = defineProps({
   allFormsDisabled: {
     type: Boolean,
     default: false
+  },
+  orderFeedbackRecord: {
+    type: String,
+    default: ''
+  },
+  orderUnresolvedInquiry: {
+    type: String,
+    default: ''
+  },
+  orderId: {
+    type: String,
+    default: ''
   }
 })
 
@@ -68,6 +82,15 @@ const imagePreview = reactive({
   images: [],
   currentIndex: 0
 })
+
+/**
+ * 判断最后一条消息的表单是否需要强制启用
+ * 当工单反馈为「未解决」且未填写未解决原因时，最后一条消息卡片保持可编辑
+ */
+const isLastFormEnabled = (index) => {
+  const isLast = index === props.messages.length - 1
+  return isLast && props.orderFeedbackRecord === 'UNRESOLVED' && !props.orderUnresolvedInquiry
+}
 
 /**
  * 处理图片点击

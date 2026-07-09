@@ -28,11 +28,13 @@
         :systemName="systemName"
         :moduleName="moduleName"
         :allFormsDisabled="allFormsDisabled"
-        :orderFeedbackRecord="orderFeedbackRecord"
-        :orderCustomerSatisfaction="orderCustomerSatisfaction"
+    :orderFeedbackRecord="orderFeedbackRecord"
+    :orderCustomerSatisfaction="orderCustomerSatisfaction"
+    :orderUnresolvedInquiry="orderUnresolvedInquiry"
         :conversationId="conversationId"
         :orderId="orderId"
         @update:messages="$emit('update:messages', $event)"
+        @update:conversation-id="$emit('update:conversationId', $event)"
         @update:isSending="$emit('update:isSending', $event)"
         @stop="handleStop"
         @form-submit="handleFormSubmit"
@@ -111,6 +113,10 @@ const props = defineProps({
     type: String,
     default: ''
   },
+  orderUnresolvedInquiry: {
+    type: String,
+    default: ''
+  },
   conversationId: {
     type: String,
     default: ''
@@ -128,6 +134,7 @@ const emit = defineEmits([
   'update:showInput',
   'update:currentChatSession',
   'update:isSending',
+  'update:conversationId',
   'navigate-to-session',
   'refresh-orders',
   'refresh-orders-with-notification',

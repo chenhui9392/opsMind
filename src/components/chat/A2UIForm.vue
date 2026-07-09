@@ -21,7 +21,7 @@
 <script setup>
 import { ref, onMounted, nextTick, watch } from 'vue'
 import { A2UIRoot } from 'a2ui-vue-engine'
-import { submitWorkOrder, updateOrder } from '../../api'
+import { submitWorkOrder, updateOrder, updateFormOrder } from '../../api'
 import chatMessageService from '../../services/chatMessageService'
 
 // ============================================
@@ -64,6 +64,14 @@ const props = defineProps({
   disabled: {
     type: Boolean,
     default: false
+  },
+  conversationId: {
+    type: String,
+    default: ''
+  },
+  orderId: {
+    type: String,
+    default: ''
   }
 })
 
@@ -260,8 +268,9 @@ const buildSubmitData = () => {
 /**
  * 处理提交响应
  * @param {Object} result - API 返回结果
+ * @param {string} submitJson - 提交时使用的 JSON 字符串，用于保留用户填写的值
  */
-const handleSubmitResponse = (result) => {
+const handleSubmitResponse = (result, submitJson) => {
   if (!result || result.code !== 200) return
 
   isSubmitted.value = true
@@ -282,8 +291,13 @@ const handleSubmitResponse = (result) => {
     }
   }
 
-  // 禁用所有表单组件
-  disableAllFormComponents()
+  // 禁用所有表单组件（使用包含用户输入的数据，避免丢失已填写的值）
+  const extracted = submitJson ? extractNodeListFromRawContent(submitJson) : null
+  if (extracted) {
+    renderForm(disableNodes(extracted.nodeList, true))
+  } else {
+    disableAllFormComponents()
+  }
 
   // 根据返回内容触发相应事件
   if (parsedContent?.hasfull === false && parsedContent.tip) {
@@ -291,6 +305,33 @@ const handleSubmitResponse = (result) => {
   } else {
     emit('submit-success')
   }
+}
+
+/**
+ * 从 rawContent 中兜底提取 conversationId
+ * @returns {string|null}
+ */
+const extractConversationIdFromRawContent = () => {
+  if (!props.rawContent) return null
+  try {
+    const parsed = JSON.parse(props.rawContent)
+    const possibleKeys = ['conversationId', 'conversation_id', 'chatId', 'sessionId', 'id']
+    for (const key of possibleKeys) {
+      if (parsed[key]) {
+        return String(parsed[key])
+      }
+    }
+  } catch (e) {
+  }
+  return null
+}
+
+/**
+ * 获取有效的会话ID
+ * 优先使用 prop 传入的值，其次使用 chatMessageService 单例中的值，最后从 rawContent 兜底提取
+ */
+const getValidConversationId = () => {
+  return props.conversationId || chatMessageService.getCurrentConversationId() || extractConversationIdFromRawContent()
 }
 
 /**
@@ -302,8 +343,13 @@ const executeSubmitWorkOrder = async () => {
     return
   }
 
-  const currentConversationId = chatMessageService.getCurrentConversationId()
+  const currentConversationId = getValidConversationId()
   console.log('[DEBUG] A2UIForm executeSubmitWorkOrder - conversationId:', currentConversationId)
+
+  if (!currentConversationId) {
+    ElMessage.warning('当前会话 ID 为空，请重新选择工单后再试')
+    return
+  }
 
   const result = await submitWorkOrder({
     submitJson,
@@ -312,7 +358,50 @@ const executeSubmitWorkOrder = async () => {
     userName: chatMessageService.getCurrentUserName()
   })
 
-  handleSubmitResponse(result)
+  handleSubmitResponse(result, submitJson)
+}
+
+/**
+ * 执行更新表单
+ * 调用 updateFormOrder 接口，传入 JSON 与会话ID
+ */
+const executeUpdateForm = async () => {
+  const submitJson = buildSubmitData()
+  if (!submitJson) {
+    return
+  }
+
+  const currentConversationId = getValidConversationId()
+  const currentOrderId = props.orderId || chatMessageService.getCurrentOrderId()
+  console.log('[DEBUG] A2UIForm executeUpdateForm - conversationId:', currentConversationId)
+
+  if (!currentConversationId) {
+    ElMessage.warning('当前会话 ID 为空，请重新选择工单后再试')
+    return
+  }
+
+  try {
+    const result = await updateFormOrder({
+      unresolvedInquiry: submitJson,
+      conversationId: currentConversationId,
+      id: currentOrderId
+    })
+
+    if (result && result.code === 200) {
+      isSubmitted.value = true
+      // 使用包含用户输入的数据重新渲染并禁用表单，避免丢失已填写的值
+      const extracted = extractNodeListFromRawContent(submitJson)
+      if (extracted) {
+        renderForm(disableNodes(extracted.nodeList, true))
+      }
+      // 通知父组件禁用所有表单及输入框
+      emit('submit-success')
+      // 通知父组件刷新历史会话
+      emit('refresh-order')
+    }
+  } catch (error) {
+    console.error('更新表单失败:', error)
+  }
 }
 
 /**
@@ -345,9 +434,17 @@ const executeFeedbackUpdate = async (eventName) => {
 
   // 4. 调用 updateOrder 接口
   try {
+    const currentOrderId = props.orderId || chatMessageService.getCurrentOrderId()
+    const currentConversationId = getValidConversationId()
+
+    if (!currentConversationId) {
+      ElMessage.warning('当前会话 ID 为空，请重新选择工单后再试')
+      return
+    }
+
     const result = await updateOrder({
-      id: chatMessageService.getCurrentOrderId(),
-      conversationId: chatMessageService.getCurrentConversationId(),
+      id: currentOrderId,
+      conversationId: currentConversationId,
       feedbackRecord: feedbackValue,
       isSolvedJson
     })
@@ -490,6 +587,12 @@ const handleA2UIMessage = async (payload) => {
   // 处理安装事件
   if (eventName === 'installHandler') {
     await installSoftHandler(eventName)
+    return
+  }
+
+  // 处理更新表单事件
+  if (eventName === 'onUpdateForm') {
+    await executeUpdateForm()
     return
   }
 

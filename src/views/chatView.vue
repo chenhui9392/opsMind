@@ -35,10 +35,11 @@
       :moduleName="currentModuleName"
       :isSidebarCollapsed="isSidebarCollapsed"
       :hasSocketNotification="hasSocketNotification"
-      :orderFeedbackRecord="orderFeedbackRecord"
-      :orderCustomerSatisfaction="orderCustomerSatisfaction"
-      :conversationId="currentConversationId"
-      :orderId="currentOrderId"
+    :orderFeedbackRecord="orderFeedbackRecord"
+    :orderCustomerSatisfaction="orderCustomerSatisfaction"
+    :orderUnresolvedInquiry="orderUnresolvedInquiry"
+    :conversationId="currentConversationId"
+    :orderId="currentOrderId"
       @navigate-to-session="handleNavigateToSession"
       @update:isSending="isSending = $event"
       @refresh-orders="handleRefreshOrders"
@@ -46,6 +47,7 @@
       @toggle-sidebar="handleToggleSidebarWithNotification"
       @download-session="handleDownloadSession"
       @feedback-updated="handleFeedbackUpdated"
+      @update:conversationId="currentConversationId = $event"
     />
 
     <!-- 版本更新对话框 -->
@@ -93,6 +95,7 @@ const isSidebarCollapsed = ref(true)
 // 当前订单反馈信息（用于满意度组件判断）
 const orderFeedbackRecord = ref('')
 const orderCustomerSatisfaction = ref('')
+const orderUnresolvedInquiry = ref('')
 const currentConversationId = ref('')
 const currentOrderId = ref('')
 const showUpdateDialog = ref(false)
@@ -167,11 +170,14 @@ const handleNavigateToSession = async (sessionId) => {
 
   if (order) {
     showInput.value = true;
+    // 反馈为「未解决」且未填写未解决原因时，保持输入框可编辑
+    const isUnresolvedNoInquiry = order?.feedbackRecord === 'UNRESOLVED' && !order?.unresolvedInquiry
     // 非草稿状态或已有反馈记录时禁用输入
-    isInputDisabled.value = order.orderStatus !== 'DRAFT' && order?.feedbackRecord === 'RESOLVED';
+    isInputDisabled.value = !isUnresolvedNoInquiry && order.orderStatus !== 'DRAFT' && order?.feedbackRecord === 'RESOLVED';
     // 同步订单反馈信息
     orderFeedbackRecord.value = order.feedbackRecord || '';
     orderCustomerSatisfaction.value = order.customerSatisfaction || '';
+    orderUnresolvedInquiry.value = order.unresolvedInquiry || '';
     // 同步会话ID和工单ID（直接取自历史会话数据，不依赖 chatMessageService 单例状态）
     currentConversationId.value = order.conversationId || '';
     currentOrderId.value = order.id || '';
@@ -236,6 +242,7 @@ const handleToggleSidebar = (isFresh) => {
 const handleOrderFeedbackInfo = (info) => {
   orderFeedbackRecord.value = info.feedbackRecord || ''
   orderCustomerSatisfaction.value = info.customerSatisfaction || ''
+  orderUnresolvedInquiry.value = info.unresolvedInquiry || ''
   currentOrderId.value = info.orderId || ''
   currentConversationId.value = info.conversationId || ''
 }
@@ -249,6 +256,11 @@ const handleFeedbackUpdated = (payload) => {
   if (payload && payload.feedbackRecord === 'RESOLVED') {
     orderFeedbackRecord.value = payload.feedbackRecord
     isInputDisabled.value = true
+  }
+  if (payload && payload.feedbackRecord === 'UNRESOLVED') {
+    orderFeedbackRecord.value = payload.feedbackRecord
+    orderUnresolvedInquiry.value = ''
+    isInputDisabled.value = false
   }
 }
 

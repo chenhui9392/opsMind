@@ -4,7 +4,10 @@
       ref="messageList"
       :messages="messages"
       :conversation-id="conversationId"
+      :order-id="orderId"
       :all-forms-disabled="allFormsDisabled"
+      :order-feedback-record="orderFeedbackRecord"
+      :order-unresolved-inquiry="orderUnresolvedInquiry"
       @file-click="downloadFile"
       @form-submit="handleFormSubmit"
       @submit-success="handleSubmitSuccess"
@@ -89,6 +92,10 @@ const props = defineProps({
     type: String,
     default: ''
   },
+  orderUnresolvedInquiry: {
+    type: String,
+    default: ''
+  },
   conversationId: {
     type: String,
     default: ''
@@ -99,8 +106,9 @@ const props = defineProps({
   }
 })
 
+
 // Emits
-const emit = defineEmits(['update:messages', 'update:isSending', 'stop', 'form-submit', 'submit-success', 'refresh-orders', 'feedback-updated'])
+const emit = defineEmits(['update:messages', 'update:isSending', 'update:conversationId', 'stop', 'form-submit', 'submit-success', 'refresh-orders', 'feedback-updated'])
 
 // 响应式数据
 const isLoading = ref(false)
@@ -194,6 +202,12 @@ const handleSend = async (data) => {
     updatedMessages.splice(loadingMessageId, 1, responseMessage)
 
     emit('update:messages', updatedMessages)
+
+    // 同步服务端返回的 conversationId 到父组件，供表单提交使用
+    const serverConversationId = chatMessageService.getCurrentConversationId()
+    if (serverConversationId) {
+      emit('update:conversationId', serverConversationId)
+    }
 
     // 如果是新会话的首次发送成功，无感知刷新历史会话列表
     if (wasNewSession) {

@@ -108,6 +108,15 @@ export const updateOrder = (params) => {
 }
 
 /**
+ * 更新表单接口
+ * @param {Object} params - 包含submitJson、conversationId等参数
+ * @returns {Promise<Object>}
+ */
+export const updateFormOrder = (params) => {
+  return post(`${API_BASE_URL}/hinton-agent-mario-server/api/agentOrder/update`, params)
+}
+
+/**
  * 获取硬件采集时间配置
  * @returns {Promise<Object>}
  */

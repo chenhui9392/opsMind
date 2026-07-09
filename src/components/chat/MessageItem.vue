@@ -23,7 +23,9 @@
         :form-info="message.formInfo"
         :has-full="message.hasFull"
         :raw-content="message.rawContent"
-        :disabled="allFormsDisabled || message.disabledStatus"
+        :disabled="!forceFormEnabled && (allFormsDisabled || message.disabledStatus)"
+        :conversation-id="conversationId"
+        :order-id="orderId"
         @form-submit="handleFormSubmit"
         @submit-success="handleSubmitSuccess"
         @feedback-updated="handleFeedbackUpdated"
@@ -112,6 +114,14 @@ const props = defineProps({
   allFormsDisabled: {
     type: Boolean,
     default: false
+  },
+  forceFormEnabled: {
+    type: Boolean,
+    default: false
+  },
+  orderId: {
+    type: String,
+    default: ''
   }
 })
 

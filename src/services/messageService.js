@@ -54,15 +54,21 @@ class MessageService {
   async selectOrder(order) {
     this.chatService.currentChatSession = 0
     this.chatService.isNewSession = false
-    this.chatService.currentConversationId = order.conversationId
-    this.chatService.currentOrderId = order.id
+
+    if (!order?.conversationId) {
+      console.warn('[messageService] selectOrder: order.conversationId 为空', order)
+    }
+
+    // 使用规范化方法写入，确保空值统一处理并同步到 sessionConfigStore
+    this.chatService.saveConversationId(order?.conversationId)
+    this.chatService.saveOrderId(order?.id)
 
     // 保存到 sessionConfigStore，方便 backToCurrentChat 恢复
     if (!this.chatService.sessionConfigStore[0]) {
       this.chatService.sessionConfigStore[0] = {}
     }
-    this.chatService.sessionConfigStore[0].conversationId = order.conversationId
-    this.chatService.sessionConfigStore[0].orderId = order.id
+    this.chatService.sessionConfigStore[0].conversationId = order?.conversationId || null
+    this.chatService.sessionConfigStore[0].orderId = order?.id || null
 
     // 获取工单详情
     try {

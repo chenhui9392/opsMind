@@ -190,10 +190,11 @@ class ChatMessageService {
       return this.handleInvalidResponse(response)
     }
 
-    // 保存 conversationId
+    // 保存 conversationId（兼容多种可能的字段名）
+    const conversationId = this.extractConversationId(response.data)
     console.log('[DEBUG] handleServerResponse - response.data:', response.data)
-    console.log('[DEBUG] handleServerResponse - response.data.conversationId:', response.data?.conversationId)
-    this.saveConversationId(response.data.conversationId)
+    console.log('[DEBUG] handleServerResponse - conversationId:', conversationId)
+    this.saveConversationId(conversationId)
 
     // 解析 content 并确定消息类型
     const messageData = response.data.message
@@ -231,17 +232,49 @@ class ChatMessageService {
   }
 
   /**
+   * 从响应数据中提取 conversationId（兼容多种字段名）
+   * @param {Object} data - 响应数据
+   * @returns {string|null} - 会话ID
+   */
+  extractConversationId(data) {
+    if (!data) return null
+    if (typeof data !== 'object') return null
+
+    const possibleKeys = ['conversationId', 'conversation_id', 'conversationId', 'chatId', 'sessionId', 'id']
+    for (const key of possibleKeys) {
+      const value = data[key]
+      if (value) {
+        return String(value)
+      }
+    }
+
+    // 如果 message 对象中包含 conversationId
+    if (data.message && typeof data.message === 'object') {
+      for (const key of possibleKeys) {
+        const value = data.message[key]
+        if (value) {
+          return String(value)
+        }
+      }
+    }
+
+    return null
+  }
+
+  /**
    * 保存 conversationId
    * @param {string} conversationId - 会话ID
    */
   saveConversationId(conversationId) {
     console.log('[DEBUG] saveConversationId - 传入值:', conversationId, '当前session:', this.currentChatSession)
-    this.currentConversationId = conversationId || null
+    // 支持对象传入时自动提取
+    const validId = conversationId ? this.extractConversationId({ conversationId }) || String(conversationId) : null
+    this.currentConversationId = validId
     // 按会话持久化，方便切换后恢复
     if (!this.sessionConfigStore[this.currentChatSession]) {
       this.sessionConfigStore[this.currentChatSession] = {}
     }
-    this.sessionConfigStore[this.currentChatSession].conversationId = conversationId || null
+    this.sessionConfigStore[this.currentChatSession].conversationId = validId
     console.log('[DEBUG] saveConversationId - 保存后 currentConversationId:', this.currentConversationId)
   }
 

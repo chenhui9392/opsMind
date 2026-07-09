@@ -199,15 +199,20 @@ const selectOrder = async (order) => {
   emit('update:selectedContact', order.id)
   // 所有状态都显示聊天框，非草稿状态或已有反馈记录时禁用输入
   emit('update:showInput', true)
+  // 反馈为「未解决」且未填写未解决原因时，保持输入框可编辑
+  const isUnresolvedNoInquiry = order?.feedbackRecord === 'UNRESOLVED' && !order?.unresolvedInquiry
   // 订单状态不是「草稿」且反馈记录为「已解决」时，禁用输入框
-  const isDisabled = (order.orderStatus !== 'DRAFT' && order?.feedbackRecord === 'RESOLVED') ||
+  const isDisabled = !isUnresolvedNoInquiry && (
+    (order.orderStatus !== 'DRAFT' && order?.feedbackRecord === 'RESOLVED') ||
       (order?.orderTypeActual !== 'CONSULTATION' && order.orderStatus !== 'DRAFT')
+  )
   emit('update:isInputDisabled', isDisabled)
   emit('update:messages', messages)
   // 传递订单反馈信息，供满意度组件判断
   emit('order-feedback-info', {
     feedbackRecord: order.feedbackRecord || '',
     customerSatisfaction: order.customerSatisfaction || '',
+    unresolvedInquiry: order.unresolvedInquiry || '',
     orderId: order.id || '',
     conversationId: order.conversationId || ''
   })
