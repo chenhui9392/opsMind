@@ -39,10 +39,10 @@
           <MarkdownRenderer :content="message.text" />
         </div>
       </div>
-      <!-- 图片 -->
-      <div v-if="message.images && message.images.length > 0" class="message-images">
+      <!-- 图片（支持点击预览） -->
+      <div v-if="allImages.length > 0" class="message-images">
         <img
-          v-for="(image, imgIndex) in message.images"
+          v-for="(image, imgIndex) in allImages"
           :key="imgIndex"
           :src="image"
           class="message-image"
@@ -50,13 +50,14 @@
         />
       </div>
 
-      <!-- 文件 -->
-      <div v-if="message.files && message.files.length > 0" class="message-files">
+      <!-- 文件（支持悬浮下载） -->
+      <div v-if="allFiles.length > 0" class="message-files">
         <div
-          v-for="(file, fileIndex) in message.files"
+          v-for="(file, fileIndex) in allFiles"
           :key="'file_' + fileIndex"
           class="file-item"
           @click="handleFileClick(file)"
+          title="点击下载"
         >
           <div class="file-icon" :class="getFileIconClass(file.name)">{{ getFileIcon(file.name) }}</div>
           <div class="file-name">{{ file.name }}</div>
@@ -133,6 +134,22 @@ const copySuccess = ref(false)
 const copyTimer = ref(null)
 
 /**
+ * 合并消息图片和历史附件图片（用于统一预览）
+ */
+const allImages = computed(() => {
+  const images = props.message.images || []
+  return images
+})
+
+/**
+ * 合并消息文件和历史附件文件（用于统一下载）
+ */
+const allFiles = computed(() => {
+  const files = props.message.files || []
+  return files
+})
+
+/**
  * 处理反馈更新事件
  * @param {Object} payload - 反馈数据
  */
@@ -171,7 +188,7 @@ const formattedTime = computed(() => {
 
 // 方法
 const handleImageClick = (image, index) => {
-  emit('image-click', image, props.message.images, index)
+  emit('image-click', image, allImages.value, index)
 }
 
 const handleFileClick = (file) => {
@@ -386,6 +403,8 @@ const handleCopy = async () => {
   border-radius: 18px;
   margin-bottom: 4px;
   word-wrap: break-word;
+  width: fit-content;
+  max-width: 460px;
 }
 
 .message-bot .message-content {
@@ -399,6 +418,7 @@ const handleCopy = async () => {
   color: #1f2937;
   border: 1px solid #CED7FE;
   border-radius: 12px 4px 12px 12px;
+  margin-left: auto;
 }
 
 .message-user .message-text {
@@ -416,11 +436,12 @@ const handleCopy = async () => {
 .message-images {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 8px;
   background: transparent;
   border: none;
   padding: 0;
+  max-width: 100%;
 }
 
 .message-user .message-images {
@@ -432,16 +453,18 @@ const handleCopy = async () => {
 }
 
 .message-image {
-  width: 100px;
-  height: 100px;
+  width: 80px;
+  height: 80px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .message-image:hover {
-  transform: scale(1.05);
+  transform: scale(1.06);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
 }
 
 /* 文件消息 */
@@ -528,6 +551,8 @@ const handleCopy = async () => {
 
 .message-wrapper {
   flex: 1;
+  max-width: 560px;
+  min-width: 0;
 }
 
 .message-footer {

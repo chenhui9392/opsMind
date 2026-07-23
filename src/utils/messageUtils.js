@@ -3,16 +3,71 @@
  */
 
 /**
+ * 判断 URL 是否为图片地址
+ * @param {string} url - 文件URL
+ * @returns {boolean} - 是否为图片
+ */
+export function isImageUrl(url) {
+  if (!url || typeof url !== 'string') return false
+  const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']
+  const extension = url.split('?')[0].split('.').pop().toLowerCase()
+  return imageExtensions.includes(extension)
+}
+
+/**
+ * 从 URL 中提取文件名
+ * @param {string} url - 文件URL
+ * @returns {string} - 文件名
+ */
+export function getFileNameFromUrl(url) {
+  if (!url || typeof url !== 'string') return '未知文件'
+  const path = url.split('?')[0]
+  return decodeURIComponent(path.split('/').pop()) || '未知文件'
+}
+
+/**
+ * 将 pictureUrl 数组分类为图片和文件
+ * @param {Array} pictureUrl - 附件URL数组
+ * @returns {Object} - { images: string[], files: Array<{name: string, url: string}> }
+ */
+export function classifyPictureUrls(pictureUrl) {
+  if (!Array.isArray(pictureUrl) || pictureUrl.length === 0) {
+    return { images: [], files: [] }
+  }
+
+  const images = []
+  const files = []
+
+  pictureUrl.forEach(item => {
+    const url = typeof item === 'string' ? item : (item?.url || '')
+    if (!url) return
+
+    if (isImageUrl(url)) {
+      images.push(url)
+    } else {
+      files.push({
+        name: typeof item === 'string' ? getFileNameFromUrl(url) : (item?.name || getFileNameFromUrl(url)),
+        url: url
+      })
+    }
+  })
+
+  return { images, files }
+}
+
+/**
  * 解析 content 内容（与 chatMessageService.parseContent 逻辑一致）
  * @param {string} content - 原始 content 字符串
- * @returns {Object} - 包含 text、hasFull、formInfo 的对象
+ * @returns {Object} - 包含 text、hasFull、formInfo、images、files 的对象
  */
 export function parseMessageContent(content) {
   const result = {
     text: content || '稍后再试，系统正在全力维修中....',
     hasFull: false,
     formInfo: null,
-    rawContent: content // 保存原始 content 字符串
+    rawContent: content, // 保存原始 content 字符串
+    images: [],
+    files: []
   }
 
   // content 为空时返回默认提示
@@ -50,6 +105,12 @@ export function parseMessageContent(content) {
   // 2. 判断是否有 question 字段（详情接口历史消息格式）
   if (parsed.question) {
     result.text = parsed.question
+    // 处理 pictureUrl 附件字段，区分图片和文件
+    if (parsed.pictureUrl && Array.isArray(parsed.pictureUrl) && parsed.pictureUrl.length > 0) {
+      const classified = classifyPictureUrls(parsed.pictureUrl)
+      result.images = classified.images
+      result.files = classified.files
+    }
     return result
   }
 
@@ -125,7 +186,8 @@ export function convertHistoryToMessages(historyData) {
       sender: item.messageType === 'user' ? 'user' : 'bot',
       text: parsedResult.text,
       time: item.createTime || new Date().toLocaleString('zh-CN'),
-      images: [],
+      images: parsedResult.images || [],
+      files: parsedResult.files || [],
       // 新增：表单信息字段
       hasFull: parsedResult.hasFull,
       formInfo: parsedResult.formInfo,
