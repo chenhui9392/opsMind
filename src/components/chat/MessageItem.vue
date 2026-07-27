@@ -36,7 +36,7 @@
       <div class="message-content" v-if="message.text">
         <!-- 文本 -->
         <div class="message-text">
-          <MarkdownRenderer :content="message.text" />
+          <MarkdownRenderer :content="message.text" @image-click="handleMarkdownImageClick" />
         </div>
       </div>
       <!-- 图片（支持点击预览） -->
@@ -189,6 +189,13 @@ const formattedTime = computed(() => {
 // 方法
 const handleImageClick = (image, index) => {
   emit('image-click', image, allImages.value, index)
+}
+
+/**
+ * 处理 Markdown 内图片点击预览
+ */
+const handleMarkdownImageClick = ({ src, images, index }) => {
+  emit('image-click', src, images, index)
 }
 
 const handleFileClick = (file) => {
@@ -404,7 +411,7 @@ const handleCopy = async () => {
   margin-bottom: 4px;
   word-wrap: break-word;
   width: fit-content;
-  max-width: 460px;
+  max-width: 760px;
 }
 
 .message-bot .message-content {
@@ -551,7 +558,7 @@ const handleCopy = async () => {
 
 .message-wrapper {
   flex: 1;
-  max-width: 560px;
+  max-width: 860px;
   min-width: 0;
 }
 

@@ -6,11 +6,16 @@
  * @LastEditors: hui.chenn
 -->
 <template>
-  <div class="markdown-body" v-html="renderedHtml"></div>
+  <div
+    ref="markdownBody"
+    class="markdown-body"
+    v-html="renderedHtml"
+    @click="handleImageClick"
+  ></div>
 </template>
 
 <script setup>
-import { computed, onMounted, nextTick, watch } from 'vue'
+import { computed, onMounted, nextTick, watch, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 
 // Props
@@ -24,6 +29,11 @@ const props = defineProps({
     default: true
   }
 })
+
+// Emits
+const emit = defineEmits(['image-click'])
+
+const markdownBody = ref(null)
 
 // 懒加载 mermaid
 let mermaid = null
@@ -94,6 +104,22 @@ const renderedHtml = computed(() => {
 
   return html
 })
+
+/**
+ * 处理 Markdown 内部图片点击，触发预览
+ */
+const handleImageClick = (event) => {
+  const target = event.target
+  if (target.tagName !== 'IMG') return
+
+  const src = target.getAttribute('src')
+  if (!src || !markdownBody.value) return
+
+  const images = Array.from(markdownBody.value.querySelectorAll('img')).map(img => img.getAttribute('src'))
+  const index = images.indexOf(src)
+
+  emit('image-click', { src, images, index })
+}
 
 /**
  * 渲染 Mermaid 图表
@@ -304,6 +330,7 @@ onMounted(() => {
   max-width: 100%;
   height: auto;
   box-sizing: border-box;
+  cursor: pointer;
 }
 
 /* Mermaid 图表容器样式 */

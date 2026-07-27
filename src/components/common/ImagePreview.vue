@@ -2,9 +2,9 @@
   <div v-if="show" class="image-preview-overlay" @click="close">
     <button class="preview-close" @click="close">×</button>
     <button
+        v-if="currentIndex > 0"
         class="preview-nav preview-prev"
         @click.stop="navigate(-1)"
-        :disabled="currentIndex <= 0"
     >
       ←
     </button>
@@ -14,9 +14,9 @@
       </div>
     </div>
     <button
+        v-if="currentIndex < images.length - 1"
         class="preview-nav preview-next"
         @click.stop="navigate(1)"
-        :disabled="currentIndex >= images.length - 1"
     >
       →
     </button>

@@ -28,22 +28,23 @@
       />
     </div>
 
-    <!-- Element Plus Image 图片预览 -->
-    <el-image-viewer
+    <!-- 图片预览 -->
+    <ImagePreview
       v-if="imagePreview.show"
-      :url-list="imagePreview.images"
-      :initial-index="imagePreview.currentIndex"
+      :show="imagePreview.show"
+      :images="imagePreview.images"
+      :current-index="imagePreview.currentIndex"
       @close="closeImagePreview"
-      @switch="handleNavigateImage"
+      @navigate="handleNavigateImage"
     />
   </div>
 </template>
 
 <script setup>
 import { reactive } from 'vue'
-import { ElImageViewer } from 'element-plus'
 import SvgIcon from '../../assets/svg/SvgIcon.vue'
 import MessageItem from './MessageItem.vue'
+import ImagePreview from '../common/ImagePreview.vue'
 
 // Props
 const props = defineProps({
